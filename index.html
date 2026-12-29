@@ -319,7 +319,12 @@ async function finish(){
 }
 const store={
   async get(c,id){return cloud?read(c,id):ls.get({tests:'t_',answer_keys:'key_',settings:'s_',certificates:'cert_'}[c]+id)},
-  async set(c,id,v){if(cloud)return F.setDoc(ref(c,id),v);ls.set({tests:'t_',answer_keys:'key_',settings:'s_'}[c]+id,v);if(!ls.get({tests:'t_',answer_keys:'key_',settings:'s_'}[c]+id))throw Error('This browser is out of storage. Use a smaller image or connect Firebase.')},
+  async set(c,id,v){
+    const clean=JSON.parse(JSON.stringify(v));
+    if(cloud)return F.setDoc(ref(c,id),clean);
+    ls.set({tests:'t_',answer_keys:'key_',settings:'s_'}[c]+id,clean);
+    if(!ls.get({tests:'t_',answer_keys:'key_',settings:'s_'}[c]+id))throw Error('This browser is out of storage. Use a smaller image or connect Firebase.');
+  },
   async tests(all){if(cloud){const q=F.collection(db,'tests');return(await F.getDocs(all?q:F.query(q,F.where('published','==',true)))).docs.map(d=>d.data())}return Object.keys(localStorage).filter(k=>k.startsWith('lx_t_')).map(k=>ls.get(k.slice(3))).filter(t=>all||t.published)},
   watch(cb){if(cloud)return F.onSnapshot(F.collection(db,'attempts'),s=>cb(s.docs.map(d=>({...d.data(),_id:d.id}))),fail);const run=()=>cb(Object.keys(localStorage).map(k=>ls.get(k.slice(3))).filter(a=>a?.lockId&&a.status).map(a=>({...a,_id:a.lockId})));run();const t=setInterval(run,2000);return()=>clearInterval(t)}};
 const idb=(mode,fn)=>new Promise((res,rej)=>{const o=indexedDB.open('lexora',1);o.onupgradeneeded=()=>o.result.createObjectStore('a');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const r=fn(o.result.transaction('a',mode).objectStore('a'));r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}});
@@ -500,3 +505,4 @@ async function admins(){
 }
 init();
 </script></body></html>
+```[cite: 14]
